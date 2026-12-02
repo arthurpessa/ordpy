@@ -71,6 +71,10 @@ Released on version 1.2.0 (April 2025):
 
 - Two-by-two ordinal patterns for images [#tarozo]_.
 
+Released on version 1.3.0 (December 2026):
+
+- Spatiotemporal ordinal networks for multivariate time series [#ribeiro2027]_.
+
 For more detailed information about the methods implemented in ``ordpy``, please 
 consult its `documentation <https://arthurpessa.github.io/ordpy/_build/html/index.html>`_.
 
@@ -213,9 +217,9 @@ Contributing
 Pull requests addressing errors or adding new functionalities are always welcome.
 
 References
-==========
+----------
 
-.. [#pessa2021] Pessa, A. A. B., & Ribeiro, H. V. (2021). ordpy: A Python package
+.. [#pessa2021] Pessa, A. A., & Ribeiro, H. V. (2021). ordpy: A Python package
    for data analysis with permutation entropy and ordinal networks methods. 
    Chaos, 31, 063110.
 
@@ -253,10 +257,10 @@ References
    Dynamics. In 2013 IEEE International Symposium on Circuits and Systems
    (ISCAS2013) (pp. 2509-2512). IEEE.
 
-.. [#pessa2019] Pessa, A. A. B., & Ribeiro, H. V. (2019). Characterizing Stochastic 
+.. [#pessa2019] Pessa, A. A., & Ribeiro, H. V. (2019). Characterizing Stochastic 
    Time Series With Ordinal Networks. Physical Review E, 100, 042304.
 
-.. [#pessa2020] Pessa, A. A. B., & Ribeiro, H. V. (2020). Mapping Images Into
+.. [#pessa2020] Pessa, A. A., & Ribeiro, H. V. (2020). Mapping Images Into
    Ordinal Networks. Physical Review E, 102, 052312.
 
 .. [#McCullough] McCullough, M., Small, M., Iu, H. H. C., & Stemler, T. (2017).
@@ -282,9 +286,18 @@ References
 .. [#bandt] Bandt, C. (2023). Statistics and contrasts of order patterns in
    univariate time series, Chaos, 33, 033124.
 
-.. [#bandt_wittfeld] Bandt, C., & Wittfeld, K. (2022). Two new parameters for 
-   the ordinal analysis of images. arXiv:2212.14643.
+.. [#bandt_wittfeld] Bandt, C., & Wittfeld, K. (2023). Two new parameters for 
+   the ordinal analysis of images, Chaos, 33, 043124.
+
+.. [#rosso_curvas] Martin, M. T., Plastino, A., & Rosso, O. A. (2006). 
+   Generalized Statistical Complexity Measures: Geometrical and 
+   Analytical Properties, Physica A, 369, 439–462.
 
 .. [#tarozo] Tarozo, M. M., Pessa, A. A., Zunino, L., Rosso, O. A., Perc, M. 
    & Ribeiro, H. V. (2025). Two-by-two ordinal patterns in art paintings. 
    PNAS Nexus, 4, pgaf092.
+
+.. [#ribeiro2027] Ribeiro, H. V., Voltarelli, L. G. J. M., Jorge, L. F., 
+   Jansen-Amorim, A. K., Pereira, T., Lima, B., & Peron, T. (2027). 
+   Spatiotemporal ordinal networks reveal dynamical signatures of autism. 
+   Chaos (Submitted).
