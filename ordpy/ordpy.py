@@ -51,12 +51,16 @@ Released on version 1.1.0 (January 2023):
 - Fisher-Shannon plane for time series [#olivares]_ and images;
 - Permutation Jensen-Shannon distance for time series [#zunino2022]_ and images;
 - Four pattern permutation contrasts (up-down balance, persistence, 
-  rotational-asymmetry, and up-down scaling.) for time series [#bandt]_; 
+  rotational-asymmetry, and up-down scaling) for time series [#bandt]_; 
 - Smoothness-structure plane for images [#bandt_wittfeld]_.
 
 Released on version 1.2.0 (April 2025):
 
 - Two-by-two ordinal patterns for images [#tarozo]_.
+
+Released on version 1.3.0 (December 2026):
+
+- Spatiotemporal ordinal networks for multivariate time series [#ribeiro2027]_.
 
 References
 ----------
@@ -138,6 +142,11 @@ References
 .. [#tarozo] Tarozo, M. M., Pessa, A. A., Zunino, L., Rosso, O. A., Perc, M. 
    & Ribeiro, H. V. (2025). Two-by-two ordinal patterns in art paintings. 
    PNAS Nexus, 4, pgaf092.
+
+.. [#ribeiro2027] Ribeiro, H. V., Voltarelli, L. G. J. M., Jorge, L. F., 
+   Jansen-Amorim, A. K., Pereira, T., Lima, B., & Peron, T. (2027). 
+   Spatiotemporal ordinal networks reveal dynamical signatures of autism. 
+   Chaos (Submitted).
    
 Installing
 ==========
@@ -2699,3 +2708,286 @@ def two_by_two_patterns(data, taux=1, tauy=1, overlapping=True, tie_patterns=Tru
                 dict_probs_group[group] += dict_probs[pattern]
 
         return dict_probs_group
+
+
+def spatiotemporal_ordinal_network(data, adjacency, dx=3, taux=1, normalized=True, return_missing=False, group_spatial=False, rank_patterns=False, tie_precision=None):
+    """
+    Maps a multivariate time series and a spatial graph into the elements
+    (nodes, edges and edge weights) of its corresponding spatiotemporal
+    ordinal network representation\\ [#ribeiro2027]_.
+
+    Each time series is symbolized into a sequence of ordinal patterns
+    :math:`\\pi_i(t)` via Bandt and Pompe's\\ [#bandt_pompe]_ encoding scheme.
+    Temporal edges connect :math:`\\pi_i(t) \\to \\pi_i(t + \\tau_x)` within each
+    series so that successive temporal states share :math:`d_x - 1`
+    observations for any embedding delay :math:`\\tau_x`. Spatial edges connect
+    co-occurring ordinal patterns :math:`\\pi_i(t) \\leftrightarrow \\pi_j(t)`
+    between series linked in **adjacency**. Node labels are formatted as
+    ``"{series_index}_{ordinal_pattern}"``.
+
+    Parameters
+    ----------
+    data : array
+           Two-dimensional array object in the format
+           :math:`[[x_{11}, x_{12}, \\ldots, x_{1n}], \\ldots, [x_{m1}, x_{m2}, \\ldots, x_{mn}]]`
+           with shape :math:`(m, n)`, where each row corresponds to a time
+           series.
+    adjacency : array or sparse matrix
+                Square adjacency matrix with shape :math:`(m, m)` describing
+                spatial connectivity between time series. Only entries with
+                `row < col` are used (assuming an undirected spatial graph) to
+                avoid double-counting edges.
+    dx : int
+         Embedding dimension (default: 3).
+    taux : int
+           Embedding delay and temporal transition delay (default: 1).
+    normalized : boolean
+                 If `True`, edge weights are normalized so they sum to one
+                 (default: `True`). If `False`, edge weights represent raw
+                 counts (with spatial counts halved in each direction when
+                 **group_spatial** is `False`).
+    return_missing : boolean
+                     If `True`, all theoretically possible temporal transitions
+                     (as given by :func:`ordpy.random_ordinal_network`) and all
+                     pairs of ordinal patterns between spatially connected
+                     series are included with zero weight when absent, in a
+                     fixed order independent of **data** (default: `False`).
+    group_spatial : boolean
+                    If `True`, each spatial co-occurrence between connected
+                    series :math:`i < j` is represented by a single edge
+                    carrying the full weight. If `False`, each spatial
+                    co-occurrence is represented by two directed edges carrying
+                    half the weight each (default: `False`).
+    rank_patterns : boolean
+                    If `True`, ordinal symbols are represented by rank patterns
+                    (the inverse permutations, assigning each element its rank
+                    within the window) instead of permutation patterns
+                    (default: `False`).
+    tie_precision : None, int
+                    If not `None`, **data** is rounded with `tie_precision`
+                    decimal numbers (default: `None`).
+
+    Returns
+    -------
+     : tuple
+       Tuple containing three arrays corresponding to nodes, edges and edge
+       weights of a spatiotemporal ordinal network.
+
+    Notes
+    -----
+    With the default settings (`return_missing=False` and
+    `group_spatial=False`), the returned tuple can be passed directly to
+    :func:`ordpy.global_node_entropy`.
+
+    Examples
+    --------
+    >>> data = [[4, 7, 9, 10, 6], [10, 8, 5, 3, 7]]
+    >>> adj  = [[0, 1], [1, 0]]
+    >>> spatiotemporal_ordinal_network(data, adj, dx=2, normalized=False)
+    (array(['0_0|1', '0_1|0', '1_0|1', '1_1|0'], dtype='<U5'),
+     array([['0_0|1', '0_0|1'],
+            ['0_0|1', '0_1|0'],
+            ['1_1|0', '1_0|1'],
+            ['1_1|0', '1_1|0'],
+            ['0_0|1', '1_1|0'],
+            ['1_1|0', '0_0|1'],
+            ['0_1|0', '1_0|1'],
+            ['1_0|1', '0_1|0']], dtype='<U5'),
+     array([2. , 1. , 1. , 2. , 1.5, 1.5, 0.5, 0.5]))
+    >>>
+    >>> spatiotemporal_ordinal_network(data, adj, dx=2, group_spatial=True)
+    (array(['0_0|1', '0_1|0', '1_0|1', '1_1|0'], dtype='<U5'),
+     array([['0_0|1', '0_0|1'],
+            ['0_0|1', '0_1|0'],
+            ['1_1|0', '1_0|1'],
+            ['1_1|0', '1_1|0'],
+            ['0_0|1', '1_1|0'],
+            ['0_1|0', '1_0|1']], dtype='<U5'),
+     array([0.2, 0.1, 0.1, 0.2, 0.3, 0.1]))
+    >>>
+    >>> spatiotemporal_ordinal_network(data, adj, dx=2, taux=2, normalized=False)
+    (array(['0_0|1', '0_1|0', '1_0|1', '1_1|0'], dtype='<U5'),
+     array([['0_0|1', '0_1|0'],
+            ['1_1|0', '1_0|1'],
+            ['0_0|1', '1_1|0'],
+            ['1_1|0', '0_0|1'],
+            ['0_1|0', '1_0|1'],
+            ['1_0|1', '0_1|0']], dtype='<U5'),
+     array([1. , 1. , 1. , 1. , 0.5, 0.5]))
+    >>>
+    >>> spatiotemporal_ordinal_network(data, adj, dx=2, normalized=False, return_missing=True, group_spatial=True)
+    (array(['0_0|1', '0_1|0', '1_0|1', '1_1|0'], dtype='<U5'),
+     array([['0_0|1', '0_0|1'],
+            ['0_0|1', '0_1|0'],
+            ['0_1|0', '0_0|1'],
+            ['0_1|0', '0_1|0'],
+            ['1_0|1', '1_0|1'],
+            ['1_0|1', '1_1|0'],
+            ['1_1|0', '1_0|1'],
+            ['1_1|0', '1_1|0'],
+            ['0_0|1', '1_0|1'],
+            ['0_0|1', '1_1|0'],
+            ['0_1|0', '1_0|1'],
+            ['0_1|0', '1_1|0']], dtype='<U5'),
+     array([2., 1., 0., 0., 0., 0., 1., 2., 0., 3., 1., 0.]))
+    >>>
+    >>> spatiotemporal_ordinal_network(data, adj, dx=3, normalized=False, group_spatial=True, rank_patterns=True)
+    (array(['0_0|1|2', '0_1|2|0', '1_1|0|2', '1_2|1|0'], dtype='<U7'),
+     array([['0_0|1|2', '0_0|1|2'],
+            ['0_0|1|2', '0_1|2|0'],
+            ['1_2|1|0', '1_1|0|2'],
+            ['1_2|1|0', '1_2|1|0'],
+            ['0_0|1|2', '1_2|1|0'],
+            ['0_1|2|0', '1_1|0|2']], dtype='<U7'),
+     array([1., 1., 1., 1., 2., 1.]))
+    >>>
+    >>> global_node_entropy(spatiotemporal_ordinal_network(data, adj, dx=2))
+    0.7425998630106149
+    """
+    data = np.asarray(data)
+
+    if data.ndim != 2 or data.shape[0] == 0:
+        raise ValueError("data must be a 2D array with shape (n_series, n_timepoints).")
+
+    if not hasattr(adjacency, "nonzero"):
+        adjacency = np.asarray(adjacency)
+
+    if adjacency.ndim != 2 or adjacency.shape[0] != adjacency.shape[1]:
+        raise ValueError("adjacency must be a square 2D array or sparse matrix.")
+
+    if data.shape[0] != adjacency.shape[0]:
+        raise ValueError(
+            f"The input data contains {data.shape[0]} time series, "
+            f"but the adjacency matrix has {adjacency.shape[0]} nodes."
+        )
+
+    dx, taux = int(dx), int(taux)
+
+    if dx < 2:
+        raise ValueError("dx must be an integer >= 2.")
+
+    if taux < 1:
+        raise ValueError("taux must be an integer >= 1.")
+
+    n_series = data.shape[0]
+
+    sequences = np.asarray(
+        [
+            ordinal_sequence(series, dx=dx, dy=1, taux=taux, overlapping=True, tie_precision=tie_precision)
+            for series in data
+        ],
+        dtype=np.int64,
+    )
+
+    if rank_patterns:
+        sequences = np.argsort(sequences, axis=-1)
+
+    n_patterns = sequences.shape[1]
+
+    if n_patterns <= taux:
+        raise ValueError(
+            f"The time series is too short for dx={dx} and taux={taux}. "
+            "At least taux + 1 ordinal patterns are required."
+        )
+
+    rows, cols  = adjacency.nonzero()
+    rows, cols  = np.asarray(rows), np.asarray(cols)
+    upper       = rows < cols
+    graph_edges = sorted(set(zip(rows[upper].tolist(), cols[upper].tolist())))
+
+    unique_patterns, pattern_ids = np.unique(
+        sequences.reshape(-1, dx), axis=0, return_inverse=True
+    )
+    pattern_ids    = pattern_ids.reshape(n_series, n_patterns)
+    pattern_labels = np.array(["|".join(map(str, pattern)) for pattern in unique_patterns])
+
+    if return_missing:
+        template_nodes, template_links, _ = random_ordinal_network(dx=dx, dy=1, overlapping=True)
+        if rank_patterns:
+            perm_to_rank = {
+                label: "|".join(map(str, np.argsort([int(v) for v in label.split("|")])))
+                for label in template_nodes
+            }
+            template_links = np.array(
+                [[perm_to_rank[src], perm_to_rank[tgt]] for src, tgt in template_links]
+            )
+        spatial_links = np.array(list(itertools.product(template_nodes, template_nodes)))
+
+        label_to_id = {label: idx for idx, label in enumerate(template_nodes)}
+        n_base      = len(template_nodes)
+
+        obs_to_tmpl = np.array([label_to_id[label] for label in pattern_labels], dtype=np.int64)
+        pattern_ids = obs_to_tmpl[pattern_ids]
+
+        temporal_keys = np.array(
+            [label_to_id[src] * n_base + label_to_id[tgt] for src, tgt in template_links],
+            dtype=np.int64,
+        )
+        if rank_patterns:
+            order          = np.argsort(temporal_keys)
+            temporal_keys  = temporal_keys[order]
+            template_links = template_links[order]
+
+        tmpl_src, tmpl_tgt = template_links[:, 0], template_links[:, 1]
+        sptl_src, sptl_tgt = spatial_links[:, 0], spatial_links[:, 1]
+    else:
+        n_base = len(pattern_labels)
+
+    link_blocks   = []
+    weight_blocks = []
+
+    for i in range(n_series):
+        ids      = pattern_ids[i]
+        pair_ids = ids[:-taux] * n_base + ids[taux:]
+
+        if return_missing:
+            occurrences = np.bincount(pair_ids, minlength=n_base * n_base)[temporal_keys]
+            source      = np.char.add(f"{i}_", tmpl_src)
+            target      = np.char.add(f"{i}_", tmpl_tgt)
+        else:
+            keys, occurrences = np.unique(pair_ids, return_counts=True)
+            src_ids, tgt_ids  = np.divmod(keys, n_base)
+            source            = np.char.add(f"{i}_", pattern_labels[src_ids])
+            target            = np.char.add(f"{i}_", pattern_labels[tgt_ids])
+
+        link_blocks.append(np.stack([source, target], axis=1))
+        weight_blocks.append(occurrences.astype(np.float64))
+
+    for i, j in graph_edges:
+        pair_ids = pattern_ids[i] * n_base + pattern_ids[j]
+
+        if return_missing:
+            occurrences = np.bincount(pair_ids, minlength=n_base * n_base)
+            source      = np.char.add(f"{i}_", sptl_src)
+            target      = np.char.add(f"{j}_", sptl_tgt)
+        else:
+            keys, occurrences = np.unique(pair_ids, return_counts=True)
+            src_ids, tgt_ids  = np.divmod(keys, n_base)
+            source            = np.char.add(f"{i}_", pattern_labels[src_ids])
+            target            = np.char.add(f"{j}_", pattern_labels[tgt_ids])
+
+        forward     = np.stack([source, target], axis=1)
+        occurrences = occurrences.astype(np.float64)
+
+        if group_spatial:
+            link_blocks.append(forward)
+            weight_blocks.append(occurrences)
+        else:
+            block       = np.empty((2 * forward.shape[0], 2), dtype=forward.dtype)
+            block[0::2] = forward
+            block[1::2] = forward[:, ::-1]
+
+            link_blocks.append(block)
+            weight_blocks.append(np.repeat(occurrences / 2.0, 2))
+
+    links   = np.concatenate(link_blocks, axis=0)
+    weights = np.concatenate(weight_blocks).astype(np.float64)
+
+    if normalized:
+        total_weight = np.sum(weights, dtype=np.float64)
+        if total_weight > 0:
+            weights = weights / total_weight
+
+    nodes = np.unique(links)
+
+    return nodes, links, weights
